@@ -12196,25 +12196,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e97daa28d94330b4fbf318a197f61ec2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  ListOfDropItems:
-  - Name: 
-    chance: 50
-    DropItemsType: 8
-  - Name: 
-    chance: 30
-    DropItemsType: 9
-  - Name: 
-    chance: 10
-    DropItemsType: 10
-  - Name: 
-    chance: 10
-    DropItemsType: 11
-  DropShield: 0
-  DropHealth: 0
-  shieldDropCooldown: 4
-  healthDropCooldown: 3
-  powerDropCooldown: 1
+  dropTable:
+  - Name: Currency / Coin
+    baseWeight: 70
+    DropItemType: 8
+  - Name: Power-Up
+    baseWeight: 15
+    DropItemType: 9
+  - Name: Health
+    baseWeight: 10
+    DropItemType: 11
+  - Name: Shield
+    baseWeight: 5
+    DropItemType: 10
   gameController: {fileID: 2233804167081751954}
+  minCoinsOnDrop: 1
+  maxCoinsOnDrop: 3
+  coinScatterRadius: 0.5
 --- !u!1 &2560227629615338187
 GameObject:
   m_ObjectHideFlags: 0

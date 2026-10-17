@@ -86,6 +86,7 @@ public class PlayerStatsData
     public void UpdateKills(int amount)
     {
         Kills = amount;
+        OnKillsValueChanged?.Invoke(Kills);
     }
 
     public void UpdateSuperUsed(int amount)
@@ -107,14 +108,6 @@ public class PlayerStatsData
         Bounty = BountyIndex;
 
     }
-    public void UpdateEnemyKilled(int amount)
-    {
-        Kills = amount;
-        OnKillsValueChanged?.Invoke(Kills);
-    }
-
-
-
 }
 
 [Serializable]
