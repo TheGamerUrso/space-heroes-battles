@@ -1,0 +1,35 @@
+# Unity YAML: let git use Unity's Smart Merge if configured
+# (git config merge.unityyamlmerge.driver "'<UnityEditor>/Data/Tools/UnityYAMLMerge' merge -p %O %B %A %A")
+*.unity    merge=unityyamlmerge linguist-generated
+*.prefab   merge=unityyamlmerge linguist-generated
+*.asset    merge=unityyamlmerge linguist-generated
+*.mat      merge=unityyamlmerge linguist-generated
+*.anim     merge=unityyamlmerge linguist-generated
+*.controller merge=unityyamlmerge linguist-generated
+*.meta     linguist-generated
+
+# Third-party code is not ours
+Assets/ThirdParty/**     linguist-vendored
+Assets/Plugins/**        linguist-vendored
+Assets/TextMesh[[:space:]]Pro/** linguist-vendored
+
+# Binary assets: never diff or merge as text
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.psd  binary
+*.tga  binary
+*.tif  binary
+*.exr  binary
+*.hdr  binary
+*.fbx  binary
+*.FBX  binary
+*.obj  binary
+*.blend binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
+*.tgz  binary
+*.unitypackage binary
