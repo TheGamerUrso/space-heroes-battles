@@ -3,6 +3,31 @@
 3D top-down space shooter for Android (`com.thegamerurso.blaster2`), by TheGamerUrso.
 The player flies a ship, fights enemy waves and bosses, picks up items, earns XP and coins, and buys upgrades between levels.
 
+## Game vision
+
+A space hero vertical shooter. The player picks one of **3 unique hero ships**, each with its own special power, and levels that ship up to unlock upgrade tiers until it reaches full power.
+
+- **Original plan:** 9 levels, 9 unique enemies, 4 bosses, an upgrade system, and a story. The story was cut because it was too much.
+- **Current shape:** an endless mode. Waves keep coming, difficulty rises, and a boss shows up every few waves.
+- **Feel references:** Raptor: Call of the Shadows and Sky Force Anniversary. Use them only for feel and design ideas (pacing, upgrade loop, readable bullet patterns). Never copy their names, characters, art, audio, levels or UI.
+
+What the code has today (check before relying on it, this changes):
+
+| Part | Status |
+|---|---|
+| Endless mode | Exists. `WaveManager` loops waves in the `Game` scene, adds enemy types and raises `Difficulty` every 2 waves, boss wave every `BossEveryWave` (10) waves. |
+| 3 hero ships | Exist: `GameData/Ship/PlayerShip1-3.asset`. |
+| Special powers | Exist: `Ship/Weapons/SpecialAttacks/` (laser, rapid fire, rocket launcher, turrets), recharged on a timer (`SuperChargeTime`, from `Player_SO.baseSpecialCountdown` plus upgrades). |
+| Ship level + upgrades | Exist: per-ship XP and level in `Data/PlayerShipData.cs`. Upgrades are `UpgradeData` assets in `GameData/Upgrades/` (shield, fire rate, damage, magnet, speed, super charge/damage, armor, health) with per-level cost and ship-level requirement (`LevelRequirementPerLevel`). |
+| Enemies | 8 regular enemy assets (`Enemy1-8`), the plan was 9. |
+| Bosses | 4 boss assets (`BossEnemy1-4`), plus a separate `Boss3Punch` asset. |
+| 9 levels | Partly. `Level1-9` scenes and `LevelEnum` entries exist, but only `boot`, `Intro`, `Main`, `Game` are in the build. Treat the level scenes as unused unless Petros says otherwise. |
+| Story | Cut. `StoryController`/`StoryView` and `DialogueManager` remain in code. Don't extend the story unless asked. |
+
+**Current UI style** (portrait, mobile): dark navy/teal sci-fi panels with thin teal line frames, orange accents for titles, buttons and the coin icon, white rounded display font. Main menu: the hangar shows the ship with its level, XP and coins, an Upgrade button and a list of missions (XP and coin rewards), then PLAY. In-game HUD: score, wave and kill counter (`14 / 45`) and pause at the top. At the bottom: the round "S" special button, green HP bar, XP bar and coins. Pilot transmissions appear as a portrait and text box under the score. Match this style when adding UI.
+
+When a request is unclear, favour the current endless mode and the ship-progression loop over the cut level/story plan.
+
 ## Project facts
 
 | | |
