@@ -24,6 +24,8 @@ What the code has today (check before relying on it, this changes):
 | 9 levels | Partly. `Level1-9` scenes and `LevelEnum` entries exist, but only `boot`, `Intro`, `Main`, `Game` are in the build. Treat the level scenes as unused unless Petros says otherwise. |
 | Story | Cut. `StoryController`/`StoryView` and `DialogueManager` remain in code. Don't extend the story unless asked. |
 
+**Current UI style** (portrait, mobile): dark navy/teal sci-fi panels with thin teal line frames, orange accents for titles, buttons and the coin icon, white rounded display font. Main menu: the hangar shows the ship with its level, XP and coins, an Upgrade button and a list of missions (XP and coin rewards), then PLAY. In-game HUD: score, wave and kill counter (`14 / 45`) and pause at the top. At the bottom: the round "S" special button, green HP bar, XP bar and coins. Pilot transmissions appear as a portrait and text box under the score. Match this style when adding UI.
+
 When a request is unclear, favour the current endless mode and the ship-progression loop over the cut level/story plan.
 
 ## Project facts
