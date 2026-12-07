@@ -107,6 +107,10 @@ There is no CI. EditMode tests live in `Assets/Editor/Tests/` (namespace `TheGam
 - **Build:** File > Build Profiles > Android. There is no build script yet.
 - After a code change, say what you could not verify (e.g. "not compiled, no Unity Editor available"). Cloud agents have no Unity, so they cannot run the tests.
 
+## Project skills
+
+`.claude/skills/` has step-by-step skills for this repo: `run-unity-tests`, `add-service`, `add-game-event`, `add-enemy`. Use them instead of inventing a new pattern. Unity's official skills (`unity:using-unity`) cover general Unity topics (UI, URP, physics, audio, ads, IAP).
+
 ## Working agreement
 
 - Branch from `dev` and open PRs into `dev`.
