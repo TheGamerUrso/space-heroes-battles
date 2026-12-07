@@ -95,12 +95,17 @@ Follow the style of the surrounding file. In particular:
 
 ## Build, run and verify
 
-There are no automated tests yet (`com.unity.test-framework` is installed). There is no CI.
+There is no CI. EditMode tests live in `Assets/Editor/Tests/` (namespace `TheGamerUrso.Tests`). That folder has no `.asmdef`, so the tests compile into `Assembly-CSharp-Editor` and can use any game class directly.
 
-- **Compile check:** open the project in the Unity version from `ProjectVersion.txt` and check the Console for errors. With the Unity CLI and the Pipeline package (`unity pipeline install` once), an agent can do it from a shell: `unity status`, `unity recompile`, `unity command console status`.
+- **Run the tests** (Unity CLI, Editor must be closed for this project):
+  `unity test <project path> --mode EditMode --output <folder outside the repo>/editmode.xml`
+  Exit code 0 = all passed, 8 = tests failed, 6 = never got a verdict (compile error, licence, crash).
+  Narrow while iterating: `--filter "TheGamerUrso.Tests.EventBusTests"`.
+- **Write tests** for pure logic first (services, event bus, math helpers, data classes). Use `ScriptableObject.CreateInstance` for SO-based code and destroy it in `[TearDown]`. `GameContext` is static: give each test its own private service interface, and unregister in `finally`.
+- **Compile check with the Editor open:** the Pipeline package (`com.unity.pipeline`) lets an agent drive a running Editor: `unity status`, `unity recompile`, `unity command console status`.
 - **Play:** open any scene in `Assets/Blaster2/_Scenes` and press Play. The bootstrapper loads `_Game`. `boot` is the full start-up path.
-- **Build:** File > Build Profiles > Android. Batch mode: `Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod <method>` (no build script exists yet).
-- After a code change, say what you could not verify (e.g. "not compiled, no Unity Editor available").
+- **Build:** File > Build Profiles > Android. There is no build script yet.
+- After a code change, say what you could not verify (e.g. "not compiled, no Unity Editor available"). Cloud agents have no Unity, so they cannot run the tests.
 
 ## Working agreement
 
