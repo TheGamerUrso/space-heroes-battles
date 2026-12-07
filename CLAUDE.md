@@ -7,7 +7,7 @@ The player flies a ship, fights enemy waves and bosses, picks up items, earns XP
 
 | | |
 |---|---|
-| Unity | **6000.6.5f1** (see `ProjectSettings/ProjectVersion.txt`). Do not change the version. |
+| Unity | **6000.6.x** (exact version in `ProjectSettings/ProjectVersion.txt`, 6000.6.11f1 at time of writing). Do not change the version unless asked. |
 | Render pipeline | URP 17 (`com.unity.render-pipelines.universal`) |
 | Target | Android, IL2CPP |
 | Input | Legacy Input Manager (`activeInputHandler: 0`). `UnityEngine.Input`, not the Input System package. |
@@ -97,7 +97,7 @@ Follow the style of the surrounding file. In particular:
 
 There are no automated tests yet (`com.unity.test-framework` is installed). There is no CI.
 
-- **Compile check:** open the project in Unity 6000.6.5f1 and check the Console for errors. With the Unity CLI and the Pipeline package (`unity pipeline install` once), an agent can do it from a shell: `unity status`, `unity recompile`, `unity command console status`.
+- **Compile check:** open the project in the Unity version from `ProjectVersion.txt` and check the Console for errors. With the Unity CLI and the Pipeline package (`unity pipeline install` once), an agent can do it from a shell: `unity status`, `unity recompile`, `unity command console status`.
 - **Play:** open any scene in `Assets/Blaster2/_Scenes` and press Play. The bootstrapper loads `_Game`. `boot` is the full start-up path.
 - **Build:** File > Build Profiles > Android. Batch mode: `Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod <method>` (no build script exists yet).
 - After a code change, say what you could not verify (e.g. "not compiled, no Unity Editor available").
