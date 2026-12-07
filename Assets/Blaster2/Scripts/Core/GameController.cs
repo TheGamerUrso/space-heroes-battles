@@ -280,6 +280,20 @@ public class GameController : MonoBehaviour
 
         OnGameScoreValueChanged?.Invoke(Score);
     }
+
+
+    public void SetCurrency(int amount)
+    {
+        Currency += amount;
+        if (Currency >= 999)
+        {
+            Currency = 999;
+        }
+        var ultiplierTextToShow = $"+{amount} P)";
+        eventService.Publish(new FloatingTextEvent() { Message = ultiplierTextToShow, targetPos = playerShip.transform.localPosition });
+        playerData.playerEconomyData.AddCurrency(amount);
+        OnGameCoinsPickedValueChanged?.Invoke(Currency);
+    }
     //======================================================================================================================================================
     IEnumerator DelayGameOver()
     {
@@ -326,17 +340,14 @@ public class GameController : MonoBehaviour
                 if (!playerShip.GetWeaponController().IsSuperActive())
                     playerData.GetCurrentPlayerShipData().UpdateSuperCharge(0.025f);
 
-                playerData.playerStatsData.Kills++;
+                playerData.playerStatsData.UpdateKills(1);
                 eventService.Publish(new QuestProgressEvent() { questTypeEnum = QuestTypeEnum.KILL,value = playerData.playerStatsData.Kills });
 
                 SetScore((int)payload.Value);
-
-                playerData.playerStatsData.Kills++;
                 eventService.Publish(new QuestProgressEvent() { questTypeEnum = QuestTypeEnum.SCORE, value = (int)playerData.playerStatsData.Score });
 
                 IncreaseMultiplier();
 
-                playerData.playerStatsData.UpdateEnemyKilled(1);
                 if (payload.Enemy.GetComponent<BossEnemy>() != null)
                 {
                     playerData.playerStatsData.UpdateBounty(1);
