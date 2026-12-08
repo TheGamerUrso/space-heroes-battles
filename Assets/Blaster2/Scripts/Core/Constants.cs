@@ -2,10 +2,6 @@
 
 public class Constants
 {
-    public static string ObjectiveDataPath = Application.persistentDataPath + "/ObjectiveData.save";
-    public static string GameDataPath = Application.persistentDataPath + "/gameData.save";
-    public static string PlayerUpgradeDataPath = Application.persistentDataPath + "/playerUpgradeData.save";
-    public static string LevelProgresssDataPath = Application.persistentDataPath + "/LevelData.save";
 
     // private static string Horizontal = "Horizontal";
     //private static string Vertical = "Vertical";
