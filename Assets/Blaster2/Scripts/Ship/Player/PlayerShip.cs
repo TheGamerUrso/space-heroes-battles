@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections;
 using TheGamerUrso.Core;
-using UnityEditor.Build.Reporting;
-using UnityEditor.MPE;
 using UnityEngine;
 
 public enum PlayerStateEnum

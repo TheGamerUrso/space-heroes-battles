@@ -3,8 +3,6 @@ using System.Collections;
 using System.Runtime.CompilerServices;
 using TheGamerUrso.Core;
 using TMPro;
-using UnityEditor;
-using UnityEditor.MPE;
 using UnityEngine;
 using static UnityEngine.Rendering.DebugUI;
 

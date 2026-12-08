@@ -90,6 +90,7 @@ Follow the style of the surrounding file. In particular:
 - Changing a serialized field's name loses its Inspector value in every scene and prefab. Use `[FormerlySerializedAs("oldName")]` when you rename one.
 - Don't edit `Assets/ThirdParty`, `Assets/Plugins`, `Assets/TextMesh Pro`, or `Packages/packages-lock.json`.
 - Ignore `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `obj/`, `*.csproj`, `*.sln(x)`. They are generated.
+- **Runtime scripts must not reference `UnityEditor`** outside `#if UNITY_EDITOR` / `#endif`. The Editor compiles fine, but the player build (Android, PC) fails. IDE auto-imports like `using UnityEditor.MPE;` are the usual cause. `RuntimeScriptsEditorUsageTests` checks this.
 - Don't add packages or change `ProjectSettings/` without asking.
 - Big binary assets (textures, audio, FBX) are not for agents to change.
 
