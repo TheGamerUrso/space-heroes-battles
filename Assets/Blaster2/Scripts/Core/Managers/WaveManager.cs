@@ -30,7 +30,7 @@ public class WaveData
 
     public int numberOfEnemiesEachWave = 5; // Default baseline
     public int enemiesSpawnedThisWave;     // Tracks how many have been spawned
-    public int TotalAliveEnemies;           // Tracks active enemies via events
+    public int TotalAliveEnemies;           // Enemies of this wave still alive (read-only mirror of WaveManager's tracker)
 
     public int availableEnemies;
     public bool HasAsteroids { get; set; }
@@ -62,6 +62,10 @@ public class WaveManager : MonoBehaviour
     private PlayerData playerData;
     public WaveData waveData;
     protected BossEnemy bossEnemy;
+
+    // Enemies spawned by the current wave that are still alive. The wave ends when this is empty.
+    private readonly WaveEnemyTracker<Enemy> waveEnemies = new WaveEnemyTracker<Enemy>();
+    private static readonly Predicate<Enemy> IsEnemyGone = enemy => enemy == null || !enemy.gameObject.activeInHierarchy;
 
     public Queue<PoolGameObjectType> waveSpawnQueue = new Queue<PoolGameObjectType>();
     public List<PoolGameObjectType> waveEnemyQueList = new List<PoolGameObjectType>();
@@ -116,25 +120,33 @@ public class WaveManager : MonoBehaviour
                 waveData.timer -= Time.deltaTime;
                 if (waveData.timer <= 0f)
                 {
-                    if (waveData.enemiesSpawnedThisWave >= waveData.numberOfEnemiesEachWave)
+                    if (waveData.enemiesSpawnedThisWave >= waveData.numberOfEnemiesEachWave || waveSpawnQueue.Count == 0)
                     {
                         SetState(GameplayLoopState.WaitingForEnemiesToClear);
                         return;
                     }
 
+                    waveData.timer = waveData.Cooldown;
+
                     // Pull the next pre-planned enemy from our tactical queue
-                    PoolGameObjectType nextEnemyType = waveSpawnQueue.Dequeue();
+                    PoolGameObjectType nextEnemyType = waveSpawnQueue.Peek();
                     enemGO = enemySpawner.SpawnSpecificEnemy(nextEnemyType);
 
+                    // No free spawn point: keep it queued and try again after the cooldown.
+                    if (enemGO == null) return;
+
+                    waveSpawnQueue.Dequeue();
+                    waveEnemies.Add(enemGO.GetComponent<Enemy>());
                     waveData.enemiesSpawnedThisWave++;
-                    waveData.TotalAliveEnemies++;
-                    waveData.timer = waveData.Cooldown;
+                    waveData.TotalAliveEnemies = waveEnemies.AliveCount;
                 }
                 break;
             case GameplayLoopState.WaitingForEnemiesToClear:
-                if (waveData.TotalAliveEnemies <= 0)
+                // Safety net for enemies that disappear without a DEATH/ESCAPE event.
+                waveEnemies.RemoveWhere(IsEnemyGone);
+                waveData.TotalAliveEnemies = waveEnemies.AliveCount;
+                if (waveEnemies.AliveCount == 0)
                 {
-                    waveData.TotalAliveEnemies = 0;
                     waveData.timer = waveData.Cooldown;
                     if (waveData.Wave >= waveData.BossEveryWave)
                     {
@@ -189,6 +201,7 @@ public class WaveManager : MonoBehaviour
         }
 
         waveData.enemiesSpawnedThisWave = 0; // Reset spawn counter per wave
+        waveEnemies.Clear();
         waveData.TotalAliveEnemies = 0;
         waveData.Wave++;
 
@@ -277,17 +290,16 @@ public class WaveManager : MonoBehaviour
             case EnemyEvent.EnemyEventType.ENTER:
                 break;
             case EnemyEvent.EnemyEventType.ESCAPE:
-                waveData.TotalAliveEnemies--;
-                break;
             case EnemyEvent.EnemyEventType.DEATH:
-                waveData.TotalAliveEnemies--;
+                // Only enemies of this wave count. A second DEATH for the same enemy is ignored.
+                waveEnemies.Remove(payload.Enemy);
+                waveData.TotalAliveEnemies = waveEnemies.AliveCount;
                 break;
             case EnemyEvent.EnemyEventType.HIT:
                 break;
             default:
                 break;
         }
-        waveData.TotalAliveEnemies--;
     }
     public int availableEnemy = 0;
     [ContextMenu("Debug_Boss")]
