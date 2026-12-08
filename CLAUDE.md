@@ -1,6 +1,6 @@
 # B.L.A.S.T.E.R 2 — guide for AI coding agents
 
-3D top-down space shooter for Android (`com.thegamerurso.blaster2`), by TheGamerUrso.
+3D top-down space shooter for Android and PC (`com.thegamerurso.blaster2`), by TheGamerUrso.
 The player flies a ship, fights enemy waves and bosses, picks up items, earns XP and coins, and buys upgrades between levels.
 
 ## Project facts
@@ -9,7 +9,7 @@ The player flies a ship, fights enemy waves and bosses, picks up items, earns XP
 |---|---|
 | Unity | **6000.6.x** (exact version in `ProjectSettings/ProjectVersion.txt`, 6000.6.11f1 at time of writing). Do not change the version unless asked. |
 | Render pipeline | URP 17 (`com.unity.render-pipelines.universal`) |
-| Target | Android, IL2CPP |
+| Target | Android, IL2CPP. A Windows PC build is planned (possibly first), so new code must work on both (see Hard rules). |
 | Input | Legacy Input Manager (`activeInputHandler: 0`). `UnityEngine.Input`, not the Input System package. |
 | Tweening | PrimeTween (`Packages/com.kyrylokuzyk.primetween.tgz`, also `Assets/Plugins/PrimeTween`) |
 | Camera | Cinemachine (`com.unity.cinemachine`) |
@@ -26,9 +26,10 @@ Assets/
       Core/                 bootstrap, service locator, event bus, managers, interfaces, events, enums
         Managers/           Audio, Camera, Event, Game, Level, Wave, Pool, Effect, Dialogue, Debug...
         Services/           GameContext (service locator), ServiceComponent<T>, extra service interfaces
-        Interfaces/         IAudioService, IDataService, IPlayerService, IDamagable, ITargetable...
+        Interfaces/         IAudioService, IDataService, IDamagable, ITargetable...
         Events/             one plain class per event (e.g. EnemyHitEvent, ItemPickedUpEvent)
-      Ship/                 Player, Enemies, Boss, Movement, Weapons (+Projectiles, SpecialAttacks), Health
+      Ship/                 Player, Enemies (+EnemySpawner), Boss, Movement, Weapons (+Projectiles, SpecialAttacks), Health
+      Items/                pickups and their effects
       UI/                   HUD, menus, dialogs, health bars, quests, rewards, upgrades
       Scriptable/           ScriptableObject definitions (Ship_SO, Enemy_SO, Player_SO, Weapon_SO, Item_SO, PoolDatabase)
       Data/                 save data and settings classes
@@ -68,9 +69,64 @@ eventService.Publish(new EnemyHitEvent { enemy = this, Hits = 1 });
 
 **Singletons (legacy).** `MonoSingleton<T>` and `Utilities/Singleton.cs` are still used by `SceneLoader`, `PoolManager` and `Waypoints`. Don't add new singletons. Make a service instead.
 
-**Gameplay loop.** `WaveManager` drives `GameplayLoopState` (pre-wave delay → spawning → wait for clear → boss wave → boss defeated). `LevelManager`, `EnemySpawner` and `SpawnEnemies` handle spawning. Projectiles, explosions, items and floating text are pooled through `PoolManager` (`PoolGameObjectType` enum + `PoolDatabase` asset). Don't `Instantiate`/`Destroy` things that have a pool type: get them from the pool and deactivate them to return them.
+**Gameplay loop.** `WaveManager` drives `GameplayLoopState` (pre-wave delay → spawning → wait for clear → boss wave → boss defeated). `LevelManager` and `Ship/Enemies/EnemySpawner` handle spawning. Projectiles, explosions, items and floating text are pooled through `PoolManager` (`PoolGameObjectType` enum + `PoolDatabase` asset). Don't `Instantiate`/`Destroy` things that have a pool type: get them from the pool and deactivate them to return them.
 
 **Data.** Ship, enemy, weapon and item stats live in ScriptableObjects (`Scriptable/*_SO.cs`, assets in `GameData/`). Tune values there, not in code. Save files are written via `SaveSystem`/`JsonSystem` to `Application.persistentDataPath` (paths in `Constants.cs`). Changing a saved class's fields can break existing player saves, so call that out.
+
+## Hard rules
+
+Break one of these and the game breaks somewhere the Editor won't show you. Each has a reason; if a task seems to need breaking one, ask first.
+
+1. **No editor-only code in runtime scripts.** No `UnityEditor`, `NUnit` or `*.Editor` namespace outside `#if UNITY_EDITOR` or an `Editor` folder. The Editor compiles fine, the Android/PC player build doesn't. `RuntimeScriptsEditorUsageTests` checks it. Delete IDE auto-imports you didn't mean to add.
+2. **No `BinaryFormatter`, no `File.ReadAllText` on `StreamingAssets`.** Saves are JSON via `SaveSystem` (see Data). StreamingAssets is inside the APK on Android and can't be read with `File`. Use ScriptableObjects for tuning data.
+3. **Don't break saves.** Adding a field to `PlayerData` (or anything under it) is safe. Renaming, removing or changing the meaning of one needs a `SaveSystem.CurrentVersion` bump and a migration step.
+4. **Never reorder or remove values of a serialized enum** (`PoolGameObjectType`, `UpgradeTypeEnum`, `QuestTypeEnum`...). Prefabs, assets and saves store them as ints. Append only.
+5. **No new singletons, no `FindObjectOfType` in gameplay code.** Register a service on `_Game.prefab` (skill `add-service`) or publish an event (skill `add-game-event`).
+6. **Pooled objects stay pooled.** Anything with a `PoolGameObjectType` comes from `PoolManager` and is returned by deactivating it. Never `Instantiate`/`Destroy` it.
+7. **Every `Subscribe` has an `Unsubscribe`** in the matching `OnDisable`/`OnDestroy`. Same for C# `event +=` / `-=`.
+8. **No per-frame allocations on hot paths** (enemies, projectiles, HUD): no `new` of events or lists, LINQ, string building, `GetComponent`, `Camera.main` in `Update`. Publish events on state changes, not every frame.
+9. **Input must work on PC and Android.** Don't add touch-only or mouse-only controls. Read input through one place (`PlayerController`) so keyboard/gamepad and touch can both drive it. Platform-specific code goes behind `#if UNITY_ANDROID` / `UNITY_STANDALONE` with a working path for the other.
+10. **Debug cheats only in debug builds.** Wrap debug keys and cheat buttons in `#if UNITY_EDITOR || DEVELOPMENT_BUILD`.
+11. **Say what you couldn't verify.** Cloud agents have no Unity. Never claim a change compiles or works unless the tests or a build ran.
+
+## Code map
+
+Where to look first for common tasks.
+
+| Task | Start here |
+|---|---|
+| Game flow, scoring, XP during a run | `Core/GameController.cs` (scene state `GameState`), `Core/Managers/GameManager.cs` (app state, pause). Two different state machines with similar names. |
+| Waves, bosses, when a wave ends | `Core/Managers/WaveManager.cs` (`GameplayLoopState`), `Core/WaveEnemyTracker.cs`, `Ship/Enemies/EnemySpawner.cs` |
+| Player ship stats and upgrades applied | `Ship/Player/PlayerShip.cs` (`SetStats`), `Data/PlayerShipData.cs` |
+| Input and controls | `Ship/Player/PlayerController.cs` |
+| Enemies | `Ship/Enemies/Enemy.cs`, `Ship/Movement/*EnemyMovement.cs`, data in `Scriptable/Enemy_SO.cs` (skill `add-enemy`) |
+| Weapons and projectiles | `Ship/Weapons/`, pool types in `Core/Enums` + `PoolDatabase` asset |
+| Save data and settings | `Core/PersistantData.cs`, `Core/SaveSystem.cs`, `Data/PlayerData.cs` |
+| Upgrade shop | `UI/Upgrades/UpgradeManager.cs`, `UI/Upgrade.cs`, `UI/Main/UpgradeElement.cs`, assets `UpgradeData` |
+| Quests | `UI/QuestSystem.cs`, `Data/QuestData.cs`, `Core/QuestProgressTracker.cs` |
+| HUD and menus | `UI/Game/GuiManager.cs`, `UI/Main/MainMenuManager.cs` |
+| Audio | `Core/Managers/AudioManager.cs` (clips by string id) |
+| Scene loading | `Core/SceneLoader.cs`, `Core/LoadingController.cs` |
+
+## Known issues
+
+Found in the Dec 2026 code review and not fixed yet. Fix them in their own small PR, not as a side effect of other work.
+
+- Touch over UI also fires: `PlayerController.IsMouseOverUI` calls `IsPointerOverGameObject()` without a finger id.
+- `PlayerShip.OnHealthValueChanged` treats healing as a hit (weapon downgrade, alarm).
+- `PlayerStatsData.UpdateKills`/`UpdateBounty` overwrite instead of add; `UpdateHighScore` doesn't compare. `AddCurrency` also adds to `CoinSpend`.
+- `GameController.PlayerShip_OnShipHit` sets `IsUnharmed = true`.
+- `LaizerWeaponSystem` calls `GetComponent<PlayerShipElement>()` on a struct.
+- `GameController.Update` in `SPAWN_PLAYER` calls `waveManager.SetLevel(1)` every frame, overriding the saved level.
+- `HealthComponent.TakeDamage` plays the hit sound twice; `Setup(..., hasShield)` ignores `hasShield`.
+- `ItemMagnet` release loop is inside the collider loop and allocates every frame. Magnet power and distance read each other's upgrade in `PlayerShip.SetStats`.
+- `Enemy.Enter()` publishes an `EnemyEvent` every frame while entering.
+- `DialogueManager.ShowDialogue` indexes the dictionary before `TryGetValue`.
+- Pause sets `Time.fixedDeltaTime = 0`.
+- Debug keys (F1 spawns enemies) in `EnemySpawner.Update` ship in release builds.
+- Many scripts are unused (unused UI, movement types, `DiscussionManager`, story scripts). Confirm with Petros before deleting more.
+- Events are classes (allocate per publish) and data is looked up by string ids. Planned: struct events, ScriptableObject references instead of strings.
+- No `.asmdef` yet. Planned: Runtime, Editor and Tests assemblies. `WarningSignUI` uses `CodeMonkey.Utils` from `ThirdParty`, which blocks a runtime asmdef until that use is replaced.
 
 ## Coding conventions
 
