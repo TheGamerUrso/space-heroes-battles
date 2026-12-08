@@ -7,15 +7,19 @@ using UnityEngine;
 namespace TheGamerUrso.Tests
 {
     /// <summary>
-    /// Guards the player build: runtime scripts must not reference UnityEditor outside
-    /// #if UNITY_EDITOR, or Android/PC builds fail to compile (the Editor compiles fine,
-    /// so this is easy to miss). Scripts inside any "Editor" folder are skipped.
+    /// Guards the player build: runtime scripts must not reference editor-only code
+    /// (UnityEditor, NUnit, any *.Editor namespace) outside #if UNITY_EDITOR, or Android/PC
+    /// builds fail to compile while the Editor compiles fine, so it is easy to miss.
+    /// Scripts inside any "Editor" folder are skipped.
     /// </summary>
     public class RuntimeScriptsEditorUsageTests
     {
         private static readonly string[] RuntimeRoots = { "Assets/Blaster2", "Assets/Resources" };
 
-        private static readonly Regex EditorReference = new Regex(@"\bUnityEditor\b");
+        // UnityEditor anywhere, NUnit anywhere, or a using of a namespace ending in .Editor
+        // (e.g. Unity.ProjectAuditor.Editor).
+        private static readonly Regex EditorReference = new Regex(
+            @"\bUnityEditor\b|\bNUnit\b|^\s*using\s+(static\s+)?[\w.]+\.Editor(\.[\w.]+)?\s*;");
         private static readonly Regex IfDirective = new Regex(@"^\s*#\s*if\b(.*)$");
         private static readonly Regex ElifDirective = new Regex(@"^\s*#\s*elif\b(.*)$");
         private static readonly Regex ElseDirective = new Regex(@"^\s*#\s*else\b");
@@ -43,7 +47,7 @@ namespace TheGamerUrso.Tests
             }
 
             Assert.IsEmpty(offenders,
-                "Runtime scripts reference UnityEditor outside #if UNITY_EDITOR. " +
+                "Runtime scripts reference editor-only code outside #if UNITY_EDITOR. " +
                 "Remove the using, or wrap it in #if UNITY_EDITOR / #endif:\n" + string.Join("\n", offenders));
         }
         //====================================================================================================
@@ -55,14 +59,21 @@ namespace TheGamerUrso.Tests
                 "using UnityEditor.MPE;",
                 "#if UNITY_EDITOR",
                 "using UnityEditor;",
+                "using Unity.ProjectAuditor.Editor;",
                 "#endif",
                 "// UnityEditor in a comment is fine",
+                "using NUnit.Framework.Interfaces;",
+                "using Unity.ProjectAuditor.Editor;",
+                "using Unity.Cinemachine;",
+                "public class EditorCamera { }",
             };
 
             List<string> result = FindUnguardedEditorReferences("Test.cs", lines);
 
-            Assert.AreEqual(1, result.Count);
+            Assert.AreEqual(3, result.Count);
             StringAssert.StartsWith("Test.cs:1", result[0]);
+            StringAssert.StartsWith("Test.cs:7", result[1]);
+            StringAssert.StartsWith("Test.cs:8", result[2]);
         }
         //====================================================================================================
         private static bool IsInEditorFolder(string relativePath)
@@ -71,7 +82,7 @@ namespace TheGamerUrso.Tests
         }
         //====================================================================================================
         /// <summary>
-        /// Returns "path:line: text" for every UnityEditor reference not inside an #if block
+        /// Returns "path:line: text" for every editor-only reference not inside an #if block
         /// whose condition mentions UNITY_EDITOR. Simple line scanner: ignores // comments,
         /// treats the #else branch of an #if UNITY_EDITOR as unguarded.
         /// </summary>
