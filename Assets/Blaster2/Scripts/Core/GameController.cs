@@ -86,7 +86,6 @@ public class GameController : MonoBehaviour
         playerData = dataService.GetPlayerData();
 
 
-        playerData.GetCurrentPlayerShipData().Upgrades[(int)UpgradeTypeEnum.Shield] = 0;
         waveManager.SetLevel(dataService.GetPlayerData().GetCurrentPlayerShipData().Level);
 
         SetGameState(GameState.SPAWN_PLAYER);

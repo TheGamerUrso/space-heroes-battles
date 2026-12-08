@@ -113,12 +113,14 @@ public class PlayerStatsData
 [Serializable]
 public class PlayerSettingsData
 {
-    public float SFXVolume;
-    public float MusicVolume;
-    public bool AutoAttack;
+    // Defaults match GameSettings.ResetToDefault. A fresh profile used to start at volume 0
+    // and ControlScene 0, which is out of range for the settings screen.
+    public float SFXVolume = .7f;
+    public float MusicVolume = .7f;
+    public bool AutoAttack = true;
     public bool mute;
     [Range(1, 2)]
-    public int ControlScene;
+    public int ControlScene = 1;
 }
 
 [Serializable]
@@ -151,6 +153,34 @@ public class PlayerData
         {
             playerShipData[i] = new PlayerShipData(players[i]);
         }
+    }
+
+    /// <summary>
+    /// Repairs a freshly loaded save: fills sections an older save didn't have,
+    /// and matches the ship list to the current Player_SO list.
+    /// Called by SaveSystem after JSON is read.
+    /// </summary>
+    public void AfterLoad(Player_SO[] players)
+    {
+        if (playerStatsData == null) playerStatsData = new PlayerStatsData();
+        if (playerSettingsData == null) playerSettingsData = new PlayerSettingsData();
+        if (playerEconomyData == null) playerEconomyData = new PlayerEconomyData();
+        if (ListOfPlayerActiveQuest == null) ListOfPlayerActiveQuest = new List<QuestData>();
+
+        if (UnlockedHeroes == null || UnlockedHeroes.Length == 0) UnlockedHeroes = new int[3] { 1, 0, 0 };
+        playerSettingsData.ControlScene = Mathf.Clamp(playerSettingsData.ControlScene, 1, 2);
+
+        int shipCount = players != null ? players.Length : 0;
+        var ships = new PlayerShipData[shipCount];
+        for (int i = 0; i < shipCount; i++)
+        {
+            bool hasSaved = playerShipData != null && i < playerShipData.Length && playerShipData[i] != null;
+            ships[i] = hasSaved ? playerShipData[i] : new PlayerShipData(players[i]);
+            ships[i].AfterLoad();
+        }
+        playerShipData = ships;
+
+        CurrrentSelectedShip = shipCount == 0 ? 0 : Mathf.Clamp(CurrrentSelectedShip, 0, shipCount - 1);
     }
 
     public PlayerShipData GetCurrentPlayerShipData()
