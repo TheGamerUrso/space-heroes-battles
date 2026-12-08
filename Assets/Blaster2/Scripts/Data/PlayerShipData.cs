@@ -153,6 +153,17 @@ public class PlayerShipData : ShipData
             };
     }
 
+    /// <summary>
+    /// The Shield upgrade is single-use: buying it gives one shield for the next run.
+    /// Returns true and resets the upgrade to 0 if one was bought, so it must be bought again.
+    /// </summary>
+    public bool TryConsumeShieldUpgrade()
+    {
+        if (GetUpgrade(UpgradeTypeEnum.Shield) < 1) return false;
+        SetUpgrades(UpgradeTypeEnum.Shield, 0);
+        return true;
+    }
+
     public void UpdateSuperCharge(float value)
     {
         ChargePower += value;
