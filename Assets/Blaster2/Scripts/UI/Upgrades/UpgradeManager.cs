@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using TheGamerUrso.Core;
-using Unity.Burst.CompilerServices;
 using UnityEngine;
 
 public class UpgradeManager : ServiceComponent<IUpgradesService>, IUpgradesService
