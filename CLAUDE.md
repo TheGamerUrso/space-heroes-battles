@@ -70,7 +70,7 @@ eventService.Publish(new EnemyHitEvent { enemy = this, Hits = 1 });
 
 **Gameplay loop.** `WaveManager` drives `GameplayLoopState` (pre-wave delay → spawning → wait for clear → boss wave → boss defeated). `LevelManager`, `EnemySpawner` and `SpawnEnemies` handle spawning. Projectiles, explosions, items and floating text are pooled through `PoolManager` (`PoolGameObjectType` enum + `PoolDatabase` asset). Don't `Instantiate`/`Destroy` things that have a pool type: get them from the pool and deactivate them to return them.
 
-**Data.** Ship, enemy, weapon and item stats live in ScriptableObjects (`Scriptable/*_SO.cs`, assets in `GameData/`). Tune values there, not in code. Save files are written via `SaveSystem`/`JsonSystem` to `Application.persistentDataPath` (paths in `Constants.cs`). Changing a saved class's fields can break existing player saves, so call that out.
+**Data.** Ship, enemy, weapon and item stats live in ScriptableObjects (`Scriptable/*_SO.cs`, assets in `GameData/`). Tune values there, not in code. The save is one JSON file, `save.json` in `Application.persistentDataPath`, written by `SaveSystem` (JsonUtility, with a `version` field) and owned by `PersistantData` (`IDataService`). It saves on app pause, quit, scene change and after buying an upgrade. `PlayerData.AfterLoad` repairs older saves (missing sections, new ships, new upgrade types). Adding a field is safe. Renaming or removing a saved field, or changing its meaning, needs a `SaveSystem.CurrentVersion` bump and a step in `SaveSystem.Migrate`, so call that out. Upgrade levels live in `PlayerShipData.Upgrades[(int)UpgradeTypeEnum]`. Never use `BinaryFormatter`.
 
 ## Coding conventions
 

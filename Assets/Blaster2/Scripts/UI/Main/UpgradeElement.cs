@@ -41,6 +41,8 @@ public class UpgradeElement : MonoBehaviour
 
 
         upgrade = upgradesService.GetUpgrade(upgradeData.upgradeType);
+        // Show the saved level for this ship, not the default level from the Inspector.
+        upgrade.SetUpgrade((int)playerShipData.GetUpgrade(upgradeData.upgradeType));
         Name.text = upgrade.GetUpgradeName();
         Icon.sprite = upgrade.upgradeData.sprite;
         TextdefaultColor = Price.color;

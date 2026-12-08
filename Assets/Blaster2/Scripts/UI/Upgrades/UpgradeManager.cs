@@ -70,15 +70,18 @@ public class UpgradeManager : ServiceComponent<IUpgradesService>, IUpgradesServi
 
         if (ErrorOccured) return;
 
+        // Level up first so the ship stores the new level (it used to store the level before the purchase).
+        int cost = upgrade.Cost;
+        upgrade.LevelUp();
         playerShipData.SetUpgrades(upgradeType, upgrade.Level);
-        playerData.playerEconomyData.RemoveCurrency(upgrade.Cost);
+        playerData.playerEconomyData.RemoveCurrency(cost);
 
         var questService = GameContext.Get<IQuestService>();
-        questService.SetQuestProgressByType(QuestTypeEnum.SPEND, upgrade.Cost);
-
-        upgrade.LevelUp();
+        questService.SetQuestProgressByType(QuestTypeEnum.SPEND, cost);
 
         OnUpgradeValueChanged?.Invoke(upgrade);
+
+        dataService.Save();
 
     }
 

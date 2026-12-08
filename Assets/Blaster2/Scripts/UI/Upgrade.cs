@@ -26,15 +26,7 @@ public class Upgrade
     public void LevelUp()
     {
         Level++;
-
-        if (upgradeData.CostPerLevel.Length > 0)
-        {
-            Cost = upgradeData.CostPerLevel[Level];
-        }
-        else
-        {
-            Cost = upgradeData.Cost;
-        }
+        Cost = GetCost();
     }
 
     public void SetUpgrade(int level)
@@ -47,7 +39,8 @@ public class Upgrade
     {
         if (upgradeData.CostPerLevel.Length > 0)
         {
-            return upgradeData.CostPerLevel[Level];
+            // Clamped: a maxed-out upgrade (e.g. loaded from a save) has no next-level cost.
+            return upgradeData.CostPerLevel[Mathf.Clamp(Level, 0, upgradeData.CostPerLevel.Length - 1)];
         }
         else
         {

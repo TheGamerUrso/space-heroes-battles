@@ -23,6 +23,7 @@ public class PlayerShipData : ShipData
         }
     }
 
+    /// <summary>Upgrade level per UpgradeTypeEnum, indexed by (int)type. This is what gets saved.</summary>
     public int[] Upgrades;
     public float SuperDamage;
     public float LaserDamage;
@@ -32,9 +33,6 @@ public class PlayerShipData : ShipData
     public float ChargePower = 0;
     public int PowerPackCollected = 0;
     public bool HasArmorUpgrade { get; set; }
-
-    [SerializeField]
-    private Dictionary<UpgradeTypeEnum, int> UpgradeDict = new Dictionary<UpgradeTypeEnum, int>();
 
     public PlayerShipData(Player_SO player)
     {
@@ -49,13 +47,21 @@ public class PlayerShipData : ShipData
         SuperChargeTime = player.baseSpecialCountdown;
         MagnetPower = 0;
         MagnetDistance = 0;
-        Upgrades = new int[Enum.GetValues(typeof(UpgradeTypeEnum)).Length];
+        Upgrades = new int[UpgradeTypeCount];
+    }
 
-        var names = Enum.GetValues(typeof(UpgradeTypeEnum)).Cast<UpgradeTypeEnum>().ToList();
+    private static readonly int UpgradeTypeCount = Enum.GetValues(typeof(UpgradeTypeEnum)).Length;
 
-        foreach (var item in names)
+    /// <summary>Makes a loaded ship valid again, e.g. when an upgrade type was added after the save was made.</summary>
+    public void AfterLoad()
+    {
+        if (Upgrades == null)
         {
-            UpgradeDict.Add(item, 0);
+            Upgrades = new int[UpgradeTypeCount];
+        }
+        else if (Upgrades.Length < UpgradeTypeCount)
+        {
+            Array.Resize(ref Upgrades, UpgradeTypeCount);
         }
     }
 
@@ -85,27 +91,31 @@ public class PlayerShipData : ShipData
 
     public float GetUpgrade(UpgradeTypeEnum upgradeType)
     {
-        if(UpgradeDict.TryGetValue(upgradeType,out var upgrade))
+        int index = (int)upgradeType;
+        if (Upgrades != null && index >= 0 && index < Upgrades.Length)
         {
-            var HealthUpgrade = Upgrades[(int)UpgradeTypeEnum.Health];
-            return upgrade;
+            return Upgrades[index];
         }
         return 0;
     }
 
     public void SetUpgrades(UpgradeTypeEnum type, int value)
     {
-        if (UpgradeDict.TryGetValue(type, out var upgrade))
+        int index = (int)type;
+        if (Upgrades != null && index >= 0 && index < Upgrades.Length)
         {
-            UpgradeDict[type] = value;
+            Upgrades[index] = value;
         }
     }
 
     public ReadOnlyCollection<KeyValuePair<UpgradeTypeEnum, int>> GetUpgrades()
     {
-        ReadOnlyCollection<KeyValuePair<UpgradeTypeEnum,int>> readOnlyDinosaurs =
-            new ReadOnlyCollection<KeyValuePair<UpgradeTypeEnum, int>>(UpgradeDict.ToList());
-        return readOnlyDinosaurs;
+        var list = new List<KeyValuePair<UpgradeTypeEnum, int>>(Upgrades.Length);
+        for (int i = 0; i < Upgrades.Length; i++)
+        {
+            list.Add(new KeyValuePair<UpgradeTypeEnum, int>((UpgradeTypeEnum)i, Upgrades[i]));
+        }
+        return new ReadOnlyCollection<KeyValuePair<UpgradeTypeEnum, int>>(list);
     }
 
     public float[] GetCalculatedUpgradeStats()
