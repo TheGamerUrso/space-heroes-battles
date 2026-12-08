@@ -92,8 +92,8 @@ public class PlayerShip : Ship
         weaponController.SetWeapon(0);
 
 
-        if (GetPlayerShipData().HasShield)
-
+        // A bought shield lasts one run: it is used up here, then blocks one hit.
+        if (playerShipData.TryConsumeShieldUpgrade())
             ActiveShield();
         else
             DeactivateShield();
@@ -175,7 +175,6 @@ public class PlayerShip : Ship
         playerShipData.MagnetDistance =  0.5f * playerShipData.GetUpgrade(UpgradeTypeEnum.MagnetStrength);
 
         GetPlayerShipData().HasArmorUpgrade = (int)playerShipData.GetUpgrade(UpgradeTypeEnum.ArmorUpgrade) == 1 ? true : false;
-        GetPlayerShipData().HasShield = (int)playerShipData.GetUpgrade(UpgradeTypeEnum.Shield)== 1 ? true : false;
 
         healthComponent.Setup(this);
         movementController.Setup(this);
