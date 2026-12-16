@@ -3,6 +3,13 @@
 3D top-down space shooter for Android and PC (`com.thegamerurso.blaster2`), by TheGamerUrso.
 The player flies a ship, fights enemy waves and bosses, picks up items, earns XP and coins, and buys upgrades between levels.
 
+## Start here: roadmap and TODO
+
+- Read [ROADMAP.md](ROADMAP.md) (milestones, exit criteria, assumptions) and [TODO.md](TODO.md) (small tasks per milestone, tagged `AI` / `Petros` / `AI+Petros`) before starting work.
+- If asked "what next?", pick the top open `AI` task of the current milestone.
+- When your PR lands a task, tick it in TODO.md in the same PR with the PR number. Add bugs or follow-ups you find as new tasks. When a milestone's exit criteria are met, update the Status table in ROADMAP.md.
+- When you fix an item from **Known issues** below, remove it there too.
+
 ## Project facts
 
 | | |
